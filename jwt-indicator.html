@@ -1,0 +1,95 @@
+<!-- Agregar al final del navbar en dashboard.html y ticket.html -->
+
+<!-- INDICADOR DE SESIÓN JWT -->
+<div class="navbar-user">
+    <span id="userName" class="user-name"></span>
+    <span id="userRole" class="user-role badge"></span>
+    
+    <!-- NUEVO: Indicador de tiempo de sesión -->
+    <div id="sessionIndicator" class="session-indicator" title="Tiempo restante de sesión">
+        <span id="sessionTime">--:--</span>
+    </div>
+    
+    <button id="logoutBtn" class="btn btn-sm btn-outline">Cerrar Sesión</button>
+</div>
+
+<!-- ESTILOS PARA EL INDICADOR -->
+<style>
+.session-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: var(--bg-light);
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-dark);
+}
+
+.session-indicator.warning {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.session-indicator.danger {
+    background: #fee2e2;
+    color: #991b1b;
+    animation: pulse 1s ease infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+</style>
+
+<!-- SCRIPT PARA ACTUALIZAR EL INDICADOR -->
+<script src="js/jwt-utils.js"></script>
+<script>
+// Función para actualizar el indicador de sesión
+function updateSessionIndicator() {
+    const token = localStorage.getItem('token');
+    const indicator = document.getElementById('sessionIndicator');
+    const timeEl = document.getElementById('sessionTime');
+    
+    if (!token || !indicator) return;
+    
+    const timeRemaining = getTokenTimeRemaining(token);
+    
+    if (timeRemaining <= 0) {
+        timeEl.textContent = 'Expirado';
+        indicator.className = 'session-indicator danger';
+        return;
+    }
+    
+    // Formatear tiempo
+    const hours = Math.floor(timeRemaining / 60);
+    const minutes = timeRemaining % 60;
+    
+    if (hours > 0) {
+        timeEl.textContent = `${hours}h ${minutes}m`;
+    } else {
+        timeEl.textContent = `${minutes}m`;
+    }
+    
+    // Cambiar color según tiempo restante
+    if (timeRemaining <= 5) {
+        indicator.className = 'session-indicator danger';
+    } else if (timeRemaining <= 15) {
+        indicator.className = 'session-indicator warning';
+    } else {
+        indicator.className = 'session-indicator';
+    }
+}
+
+// Actualizar cada 30 segundos
+setInterval(updateSessionIndicator, 30000);
+updateSessionIndicator(); // Actualizar inmediatamente
+
+// Iniciar verificación de expiración
+startTokenExpirationCheck();
+
+// Mostrar info del token en consola (para debug)
+console.log('🔍 Para ver info del JWT, escribe: debugToken()');
+</script>

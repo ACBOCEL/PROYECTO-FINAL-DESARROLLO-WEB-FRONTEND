@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JWT Debug - Sistema de Tickets</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .debug-container {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+        
+        .debug-card {
+            background: var(--bg-white);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+        
+        .debug-card h2 {
+            margin-bottom: 20px;
+            color: var(--primary);
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+        }
+        
+        .token-display {
+            background: var(--bg-light);
+            padding: 15px;
+            border-radius: var(--radius);
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            word-break: break-all;
+            margin: 10px 0;
+            border: 2px solid var(--border);
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: 150px 1fr;
+            gap: 12px;
+            margin: 15px 0;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: var(--text-light);
+        }
+        
+        .info-value {
+            color: var(--text-dark);
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-valid {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .status-expired {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .status-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .json-display {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: var(--radius);
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-container">
+            <div class="navbar-brand">
+                <a href="dashboard.html" class="back-link">← Volver al Dashboard</a>
+                <span class="logo">🔐</span>
+                <span class="brand-name">JWT Debug</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="debug-container">
+        <div class="debug-card">
+            <h2>🔑 Token JWT</h2>
+            <p style="color: var(--text-light); margin-bottom: 15px;">
+                Este es el token que se envía en cada petición al backend
+            </p>
+            <div id="tokenDisplay" class="token-display">
+                No hay token
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-sm btn-outline" onclick="copyToken()">📋 Copiar Token</button>
+                <button class="btn btn-sm btn-outline" onclick="refreshData()">🔄 Actualizar</button>
+                <button class="btn btn-sm btn-outline" onclick="clearToken()">🗑️ Borrar Token</button>
+            </div>
+        </div>
+
+        <div class="debug-card">
+            <h2>📊 Información del Token</h2>
+            <div id="tokenInfo">
+                <p style="color: var(--text-light);">Cargando...</p>
+            </div>
+        </div>
+
+        <div class="debug-card">
+            <h2>📝 Payload Decodificado</h2>
+            <p style="color: var(--text-light); margin-bottom: 15px;">
+                Contenido del token (sin verificar firma)
+            </p>
+            <div id="payloadDisplay" class="json-display">
+                { }
+            </div>
+        </div>
+
+        <div class="debug-card">
+            <h2>🧪 Pruebas</h2>
+            <div class="btn-group">
+                <button class="btn btn-primary btn-sm" onclick="testAuth()">
+                    ✅ Probar Autenticación
+                </button>
+                <button class="btn btn-primary btn-sm" onclick="testGetTickets()">
+                    📋 Probar GET Tickets
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="testInvalidToken()">
+                    ❌ Probar Token Inválido
+                </button>
+            </div>
+            <div id="testResults" style="margin-top: 20px;"></div>
+        </div>
+
+        <div class="debug-card">
+            <h2>📚 Información Útil</h2>
+            <div style="line-height: 1.8; color: var(--text-dark);">
+                <p><strong>¿Qué es JWT?</strong></p>
+                <p>JSON Web Token es un estándar abierto que define una forma compacta y autónoma de transmitir información de forma segura entre partes como un objeto JSON.</p>
+                
+                <p style="margin-top: 15px;"><strong>Estructura de un JWT:</strong></p>
+                <ul style="margin-left: 20px;">
+                    <li><strong>Header:</strong> Tipo de token y algoritmo de firma</li>
+                    <li><strong>Payload:</strong> Datos del usuario (claims)</li>
+                    <li><strong>Signature:</strong> Firma para verificar autenticidad</li>
+                </ul>
+                
+                <p style="margin-top: 15px;"><strong>¿Cómo funciona en esta app?</strong></p>
+                <ol style="margin-left: 20px;">
+                    <li>Haces login con email/password</li>
+                    <li>El backend verifica las credenciales</li>
+                    <li>Si son correctas, genera un JWT y lo devuelve</li>
+                    <li>El frontend guarda el JWT en localStorage</li>
+                    <li>En cada petición, el frontend envía el JWT en el header Authorization</li>
+                    <li>El backend verifica el JWT y permite o niega el acceso</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification" class="notification" style="display: none;">
+        <span class="notification-icon">ℹ️</span>
+        <span class="notification-message"></span>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/jwt-utils.js"></script>
+    <script>
+        // Cargar datos al inicio
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshData();
+        });
+
+        function refreshData() {
+            const token = localStorage.getItem('token');
+            
+            if (!token) {
+                document.getElementById('tokenDisplay').textContent = 'No hay token en localStorage. Haz login primero.';
+                document.getElementById('tokenInfo').innerHTML = '<p style="color: var(--text-light);">No hay token</p>';
+                document.getElementById('payloadDisplay').textContent = '{ "error": "No hay token" }';
+                return;
+            }
+            
+            // Mostrar token
+            document.getElementById('tokenDisplay').textContent = token;
+            
+            // Decodificar y mostrar info
+            const decoded = decodeJWT(token);
+            const timeRemaining = getTokenTimeRemaining(token);
+            const expired = isTokenExpired(token);
+            
+            let status, statusClass;
+            if (expired) {
+                status = 'Expirado';
+                statusClass = 'status-expired';
+            } else if (timeRemaining <= 5) {
+                status = 'Expirando pronto';
+                statusClass = 'status-warning';
+            } else {
+                status = 'Válido';
+                statusClass = 'status-valid';
+            }
+            
+            // Mostrar información
+            document.getElementById('tokenInfo').innerHTML = `
+                <div class="info-grid">
+                    <div class="info-label">Estado:</div>
+                    <div class="info-value">
+                        <span class="status-badge ${statusClass}">${status}</span>
+                    </div>
+                    
+                    <div class="info-label">Usuario:</div>
+                    <div class="info-value">${decoded.nombre || 'N/A'}</div>
+                    
+                    <div class="info-label">Email:</div>
+                    <div class="info-value">${decoded.email || 'N/A'}</div>
+                    
+                    <div class="info-label">Rol:</div>
+                    <div class="info-value">
+                        <span class="badge badge-${decoded.rol}">${decoded.rol || 'N/A'}</span>
+                    </div>
+                    
+                    <div class="info-label">ID Usuario:</div>
+                    <div class="info-value">${decoded.id || 'N/A'}</div>
+                    
+                    <div class="info-label">Emitido:</div>
+                    <div class="info-value">${new Date(decoded.iat * 1000).toLocaleString('es-ES')}</div>
+                    
+                    <div class="info-label">Expira:</div>
+                    <div class="info-value">${new Date(decoded.exp * 1000).toLocaleString('es-ES')}</div>
+                    
+                    <div class="info-label">Tiempo restante:</div>
+                    <div class="info-value">
+                        ${timeRemaining > 0 ? 
+                            (timeRemaining >= 60 ? 
+                                `${Math.floor(timeRemaining/60)}h ${timeRemaining%60}m` : 
+                                `${timeRemaining} minutos`) 
+                            : 'Expirado'}
+                    </div>
+                    
+                    <div class="info-label">Issuer:</div>
+                    <div class="info-value">${decoded.iss || 'N/A'}</div>
+                    
+                    <div class="info-label">Audience:</div>
+                    <div class="info-value">${decoded.aud || 'N/A'}</div>
+                </div>
+            `;
+            
+            // Mostrar payload formateado
+            document.getElementById('payloadDisplay').textContent = JSON.stringify(decoded, null, 2);
+        }
+
+        function copyToken() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                showNotification('No hay token para copiar', 'error');
+                return;
+            }
+            
+            navigator.clipboard.writeText(token).then(() => {
+                showNotification('Token copiado al portapapeles', 'success');
+            }).catch(() => {
+                showNotification('Error al copiar token', 'error');
+            });
+        }
+
+        function clearToken() {
+            if (!confirm('¿Estás seguro de borrar el token? Tendrás que hacer login de nuevo.')) {
+                return;
+            }
+            
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            showNotification('Token eliminado. Redirigiendo...', 'info');
+            
+            setTimeout(() => {
+                window.location.href = 'index.html';
+            }, 2000);
+        }
+
+        async function testAuth() {
+            const resultsDiv = document.getElementById('testResults');
+            resultsDiv.innerHTML = '<p>⏳ Probando autenticación...</p>';
+            
+            try {
+                const response = await api.getMe();
+                
+                resultsDiv.innerHTML = `
+                    <div style="background: #d1fae5; padding: 15px; border-radius: var(--radius); color: #065f46;">
+                        <strong>✅ Autenticación exitosa</strong>
+                        <pre style="margin-top: 10px; background: white; padding: 10px; border-radius: 4px; overflow-x: auto;">${JSON.stringify(response, null, 2)}</pre>
+                    </div>
+                `;
+            } catch (error) {
+                resultsDiv.innerHTML = `
+                    <div style="background: #fee2e2; padding: 15px; border-radius: var(--radius); color: #991b1b;">
+                        <strong>❌ Error de autenticación</strong>
+                        <pre style="margin-top: 10px; background: white; padding: 10px; border-radius: 4px; overflow-x: auto;">${JSON.stringify(error, null, 2)}</pre>
+                    </div>
+                `;
+            }
+        }
+
+        async function testGetTickets() {
+            const resultsDiv = document.getElementById('testResults');
+            resultsDiv.innerHTML = '<p>⏳ Obteniendo tickets...</p>';
+            
+            try {
+                const response = await api.getTickets();
+                
+                resultsDiv.innerHTML = `
+                    <div style="background: #d1fae5; padding: 15px; border-radius: var(--radius); color: #065f46;">
+                        <strong>✅ Tickets obtenidos (${response.total})</strong>
+                        <pre style="margin-top: 10px; background: white; padding: 10px; border-radius: 4px; overflow-x: auto; max-height: 300px;">${JSON.stringify(response, null, 2)}</pre>
+                    </div>
+                `;
+            } catch (error) {
+                resultsDiv.innerHTML = `
+                    <div style="background: #fee2e2; padding: 15px; border-radius: var(--radius); color: #991b1b;">
+                        <strong>❌ Error al obtener tickets</strong>
+                        <pre style="margin-top: 10px; background: white; padding: 10px; border-radius: 4px; overflow-x: auto;">${JSON.stringify(error, null, 2)}</pre>
+                    </div>
+                `;
+            }
+        }
+
+        async function testInvalidToken() {
+            const resultsDiv = document.getElementById('testResults');
+            resultsDiv.innerHTML = '<p>⏳ Probando con token inválido...</p>';
+            
+            // Guardar token actual
+            const originalToken = localStorage.getItem('token');
+            
+            // Poner un token inválido
+            localStorage.setItem('token', 'token_invalido_123');
+            
+            try {
+                await api.getMe();
+                
+                resultsDiv.innerHTML = `
+                    <div style="background: #fef3c7; padding: 15px; border-radius: var(--radius); color: #92400e;">
+                        <strong>⚠️ Inesperado: La petición fue exitosa con token inválido</strong>
+                    </div>
+                `;
+            } catch (error) {
+                resultsDiv.innerHTML = `
+                    <div style="background: #d1fae5; padding: 15px; border-radius: var(--radius); color: #065f46;">
+                        <strong>✅ Correcto: El backend rechazó el token inválido</strong>
+                        <pre style="margin-top: 10px; background: white; padding: 10px; border-radius: 4px; overflow-x: auto;">${JSON.stringify(error, null, 2)}</pre>
+                    </div>
+                `;
+            } finally {
+                // Restaurar token original
+                localStorage.setItem('token', originalToken);
+            }
+        }
+    </script>
+</body>
+</html>
